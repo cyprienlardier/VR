@@ -8,10 +8,23 @@
   </head>
   <body>
     <a-scene>
-      <a-box position="0 1.6 -3" color="#999"></a-box>
-      <a-box position="-3 1.6 -3" color="#999"></a-box>
-      <a-box position="3 1.6 -3" color="#999"></a-box>
-      <a-shere position="0 1.6 -5" color="#999"></a-shere>
-    </a-scene>
+  <!-- Cube de 1 m de côté posé sur le sol (y = 0.5, la moitié de sa hauteur) et éloigné de 4 mètres de la caméra -->
+  <a-box
+    width="1"
+    height="1"
+    depth="1"
+    position="0 0.5 -4"
+    color="#6200ff"
+  ></a-box>
+  <!-- Sol : 60 m × 60 m, tourné de -90° autour de x pour que sa face visible regarde vers le haut -->
+  <a-plane
+    position="0 0 -15"
+    rotation="-90 0 0"
+    width="60"
+    height="60"
+    color="#62003A"
+  
+  ></a-plane>
+</a-scene>
   </body>
 </html>
