@@ -91,3 +91,41 @@ AFRAME.registerComponent("neon-defaut", {
     this.el.setAttribute("light", "intensity", this.data.intensite);
   },
 });
+
+// court-circuit : la lumière d’un tableau électrique qui fait des courts-circuits.
+// Plus le visiteur s’approche, plus ça grésille : les flashs sont plus fréquents
+// et plus forts, et un petit tremblement de lumière continu apparaît. (Pas de son pour le moment.)
+// À mettre sur une <a-entity> placée devant le boîtier : elle crée elle-même la lumière.
+// - loin / pres : distances (m) entre lesquelles le grésillement monte de « rare » à « maximum »
+AFRAME.registerComponent("court-circuit", {
+  schema: {
+    loin: { type: "number", default: 8 },
+    pres: { type: "number", default: 1.2 },
+    couleur: { type: "color", default: "#CFE4FF" },
+  },
+  init() {
+    this.lumiere = new THREE.PointLight(this.data.couleur, 0, 4, 2);
+    this.el.setObject3D("light", this.lumiere);
+    this.flash = 0;
+    this.ici = new THREE.Vector3();
+    this.visiteur = new THREE.Vector3();
+  },
+  tick(temps, delta) {
+    const dt = Math.min(delta / 1000, 0.05);
+    // 1. Proximité du visiteur : 0 = loin (ou plus), 1 = tout près
+    this.el.object3D.getWorldPosition(this.ici);
+    this.el.sceneEl.camera.getWorldPosition(this.visiteur);
+    const distance = this.ici.distanceTo(this.visiteur);
+    const p = THREE.MathUtils.clamp((this.data.loin - distance) / (this.data.loin - this.data.pres), 0, 1);
+    // 2. Nouveau flash ? De ~1 toutes les 6 s (loin) à ~7 par seconde (tout près)
+    const flashsParSeconde = 0.15 + 7 * p * p;
+    if (Math.random() < flashsParSeconde * dt) this.flash = Math.max(this.flash, 1 + 7 * p);
+    // 3. Le flash retombe vite + petit grésillement continu quand on est proche
+    this.flash *= Math.exp(-dt * 25);
+    const gresille = Math.random() < 0.35 ? Math.random() * 1.5 * p : 0;
+    this.lumiere.intensity = this.flash + gresille;
+  },
+  remove() {
+    this.el.removeObject3D("light");
+  },
+});
