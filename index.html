@@ -62,23 +62,19 @@
         <!-- Plafond : sa face du dessous est à 3 m -->
         <a-box position="0 3.05 -5" width="7.2" height="0.1" depth="10.2" couleur-da></a-box>
 
-        <!-- Néon de test, collé sous le plafond (3 m), au-dessus de l'allée centrale :
-             un objet comme les autres (couleur-da) + une lumière juste en dessous -->
-        <a-box
-          position="0 2.95 -5"
-          width="0.05"
-          height="0.05"
-          depth="1.5"
-          couleur-da
-        ></a-box>
-        <a-light
-          type="point"
-          color="#F2FAFF"
-          intensity="20"
-          distance="8"
-          decay="2"
-          position="0 2.85 -5"
-        ></a-light>
+        <!-- Néon de test au plafond, au-dessus de l’allée centrale.
+             Un boîtier collé sous le plafond (3 m) + 2 tubes (« ampoules ») de 1,4 m.
+             Tout est de la couleur de la scène (couleur-da) ; ce qui « allume » un tube,
+             c’est la lumière placée juste sous lui. Ici seul le tube de gauche est allumé. -->
+        <a-entity id="neon-1" position="0 0 -5">
+          <!-- Boîtier : 30 cm × 4 cm × 1,5 m, de 2,96 m à 3 m -->
+          <a-box position="0 2.98 0" width="0.3" height="0.04" depth="1.5" couleur-da></a-box>
+          <!-- Tube 1 (gauche) : ALLUMÉ, mais il clignote comme un néon défectueux (neon-defaut, voir src/main.js) -->
+          <a-cylinder position="-0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+          <a-light type="point" color="#F2FAFF" intensity="20" distance="8" decay="2" position="-0.07 2.85 0" neon-defaut="intensite: 20"></a-light>
+          <!-- Tube 2 (droite) : ÉTEINT (pas de lumière) -->
+          <a-cylinder position="0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+        </a-entity>
 
         <!-- Tapis de course (190 × 85 × 135 cm) : mur de gauche -->
         <a-entity position="-2.35 0 -0.7" rotation="0 90 0">

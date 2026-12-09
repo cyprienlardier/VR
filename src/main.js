@@ -47,3 +47,47 @@ AFRAME.registerComponent("couleur-da", {
     this.el.removeEventListener("loaded", this.appliquer);
   },
 });
+
+// neon-defaut : fait clignoter une lumière comme un néon défectueux.
+// À mettre sur une <a-light>. Le néon reste allumé quelques secondes,
+// puis a une « crise » : une série de coupures rapides et irrégulières,
+// parfois une coupure plus longue, puis il se rallume.
+// - intensite : intensité quand le néon est allumé (la même que sur la lumière)
+// - calmeMin / calmeMax : durée (en ms) des moments où il reste allumé normalement
+AFRAME.registerComponent("neon-defaut", {
+  schema: {
+    intensite: { type: "number", default: 20 },
+    calmeMin: { type: "number", default: 1500 },
+    calmeMax: { type: "number", default: 5000 },
+  },
+  init() {
+    this.etapes = []; // file des changements à venir : { duree, niveau }
+    this.prochain = 0; // moment (ms) du prochain changement
+  },
+  hasard(min, max) {
+    return min + Math.random() * (max - min);
+  },
+  // Prépare une suite d'étapes : une crise de clignotements puis un moment calme.
+  preparer() {
+    const nbCoupures = Math.floor(this.hasard(2, 7));
+    for (let i = 0; i < nbCoupures; i++) {
+      // coupure : presque éteint ; une fois sur 5, la coupure dure plus longtemps
+      const longue = Math.random() < 0.2;
+      this.etapes.push({ niveau: this.hasard(0, 0.15), duree: longue ? this.hasard(300, 900) : this.hasard(30, 120) });
+      // rallumage bref, pas toujours à fond
+      this.etapes.push({ niveau: this.hasard(0.6, 1), duree: this.hasard(40, 200) });
+    }
+    // moment calme : allumé normalement
+    this.etapes.push({ niveau: 1, duree: this.hasard(this.data.calmeMin, this.data.calmeMax) });
+  },
+  tick(temps) {
+    if (temps < this.prochain) return;
+    if (this.etapes.length === 0) this.preparer();
+    const etape = this.etapes.shift();
+    this.el.setAttribute("light", "intensity", this.data.intensite * etape.niveau);
+    this.prochain = temps + etape.duree;
+  },
+  remove() {
+    this.el.setAttribute("light", "intensity", this.data.intensite);
+  },
+});
