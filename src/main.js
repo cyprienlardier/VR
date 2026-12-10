@@ -118,7 +118,7 @@ AFRAME.registerComponent("court-circuit", {
     son: { type: "string", default: "" },
   },
   init() {
-    this.lumiere = new THREE.PointLight(this.data.couleur, 0, 4, 2);
+    this.lumiere = new THREE.PointLight(this.data.couleur, 0, 6, 2);
     this.el.setObject3D("light", this.lumiere);
     this.flash = 0;
     this.ici = new THREE.Vector3();
@@ -131,16 +131,16 @@ AFRAME.registerComponent("court-circuit", {
     this.el.sceneEl.camera.getWorldPosition(this.visiteur);
     const distance = this.ici.distanceTo(this.visiteur);
     const p = THREE.MathUtils.clamp((this.data.loin - distance) / (this.data.loin - this.data.pres), 0, 1);
-    // 2. Nouveau flash ? De ~1 toutes les 6 s (loin) à ~7 par seconde (tout près)
-    const flashsParSeconde = 0.15 + 7 * p * p;
+    // 2. Nouveau flash ? De ~1 toutes les 2 s (loin) à ~7 par seconde (tout près)
+    const flashsParSeconde = 0.5 + 6.5 * p * p;
     if (Math.random() < flashsParSeconde * dt) {
-      this.flash = Math.max(this.flash, 1 + 7 * p);
+      this.flash = Math.max(this.flash, 6 + 10 * p);
       // Son : un claquement, un peu plus aigu ou plus grave à chaque fois pour ne pas sonner répétitif
       const clac = this.el.components[this.data.son];
       if (clac) clac.playSound((s) => s.setPlaybackRate(0.75 + Math.random() * 0.5));
     }
     // 3. Le flash retombe vite + petit grésillement continu quand on est proche
-    this.flash *= Math.exp(-dt * 25);
+    this.flash *= Math.exp(-dt * 12);
     const gresille = Math.random() < 0.35 ? Math.random() * 1.5 * p : 0;
     this.lumiere.intensity = this.flash + gresille;
   },
@@ -149,12 +149,29 @@ AFRAME.registerComponent("court-circuit", {
   },
 });
 
-// Démarrage du son : les navigateurs bloquent le son tant que l’utilisateur n’a rien fait.
-// Dès sa première action (clic, touche du clavier pour avancer, toucher sur écran),
-// on débloque l’audio et on lance tous les sons en boucle (les entités qui ont la classe « son-boucle »).
-function lancerLesSons() {
-  THREE.AudioContext.getContext().resume();
-  document.querySelectorAll(".son-boucle").forEach((el) => el.components.sound?.playSound());
-  ["click", "keydown", "touchstart"].forEach((evt) => window.removeEventListener(evt, lancerLesSons));
-}
-["click", "keydown", "touchstart"].forEach((evt) => window.addEventListener(evt, lancerLesSons));
+// Écran d’entrée : les navigateurs (et le casque Meta Quest) bloquent le son tant que
+// l’utilisateur n’a pas cliqué. Au clic sur le bouton, l’écran disparaît en fondu,
+// on réveille le moteur audio et on lance les sons en « autoplay ».
+window.addEventListener("DOMContentLoaded", () => {
+  const ecran = document.getElementById("ecran-entree");
+  const bouton = document.getElementById("btn-entrer");
+
+  bouton.addEventListener("click", () => {
+    // 1. Masquer l’écran d’accueil
+    ecran.style.opacity = "0";
+    setTimeout(() => ecran.remove(), 1000);
+
+    // 2. Réveiller le contexte audio et lancer les sons en autoplay
+    const scene = document.querySelector("a-scene");
+    if (scene.audioListener && scene.audioListener.context.state === "suspended") {
+      scene.audioListener.context.resume();
+    }
+
+    document.querySelectorAll("[sound]").forEach((el) => {
+      const comp = el.components.sound;
+      if (comp && comp.data.autoplay && !comp.isPlaying) {
+        comp.playSound();
+      }
+    });
+  });
+});

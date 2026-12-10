@@ -3,3 +3,28 @@ body {
   margin: 0;
   height: 100%;
 }
+
+/* Écran d’entrée (débloque le son au clic) */
+#ecran-entree {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0c0d10;
+  color: #dff1ff;
+  font-family: monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  transition: opacity 1s ease;
+}
+
+#btn-entrer {
+  background: transparent;
+  color: #dff1ff;
+  border: 1px solid #dff1ff;
+  padding: 0.8rem 1.6rem;
+  font-family: inherit;
+  cursor: pointer;
+}
