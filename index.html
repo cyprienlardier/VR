@@ -17,11 +17,20 @@
         <a-asset-item id="electricity-glb" src="models/Electricity.glb"></a-asset-item>
         <a-asset-item id="meuble-glb" src="models/Meuble.glb"></a-asset-item>
         <a-asset-item id="bike-glb" src="models/Bike.glb"></a-asset-item>
+        <!-- Sons (fabriqués par synthèse) -->
+        <audio id="son-fond" src="sounds/fond.wav" preload="auto"></audio>
+        <audio id="son-neon" src="sounds/neon.wav" preload="auto"></audio>
+        <audio id="son-tic" src="sounds/tic.wav" preload="auto"></audio>
+        <audio id="son-gresillement" src="sounds/gresillement.wav" preload="auto"></audio>
+        <audio id="son-clac" src="sounds/clac.wav" preload="auto"></audio>
       </a-assets>
 
-      <!-- Joueur : apparaît DANS l’ouverture de la porte, entre les deux morceaux du mur d’entrée
-           (mur en z = -0.95 une fois la salle reculée de 1 m), les yeux à 1,6 m, tourné vers la salle (-z). -->
-      <a-entity id="joueur" camera look-controls wasd-controls position="0 1.6 -0.95"></a-entity>
+      <!-- Son de fond : le « silence » d’un bâtiment vide (souffle grave). Pas en 3D : on l’entend pareil partout. -->
+      <a-entity class="son-boucle" sound="src: #son-fond; loop: true; positional: false; volume: 0.5"></a-entity>
+
+      <!-- Joueur : apparaît juste APRÈS la porte, 50 cm à l’intérieur de la salle
+           (mur d’entrée en z = -0.95 une fois la salle reculée de 1 m), les yeux à 1,6 m, tourné vers la salle (-z). -->
+      <a-entity id="joueur" camera look-controls wasd-controls position="0 1.6 -1.5"></a-entity>
 
       <!-- Lumières de base : les mêmes que celles qu'A-Frame crée par défaut.
            Dès qu'on ajoute une lumière (le néon), A-Frame retire les siennes :
@@ -66,17 +75,47 @@
         <!-- Plafond : sa face du dessous est à 3 m -->
         <a-box position="0 3.05 -5" width="7.2" height="0.1" depth="10.2" couleur-da></a-box>
 
-        <!-- Néon de test au plafond, au-dessus de l’allée centrale.
-             Un boîtier collé sous le plafond (3 m) + 2 tubes (« ampoules ») de 1,4 m.
-             Tout est de la couleur de la scène (couleur-da) ; ce qui « allume » un tube,
-             c’est la lumière placée juste sous lui. Ici seul le tube de gauche est allumé. -->
-        <a-entity id="neon-1" position="0 0 -5">
-          <!-- Boîtier : 30 cm × 4 cm × 1,5 m, de 2,96 m à 3 m -->
+        <!-- ===== Néons du plafond : 4 néons, 2 à gauche et 2 à droite =====
+             Un seul sur deux fonctionne, en diagonale :
+               gauche : 1er (côté entrée) ÉTEINT  — 2e (fond) ALLUMÉ
+               droite : 1er (côté entrée) ALLUMÉ  — 2e (fond) ÉTEINT
+             Chaque néon = un boîtier collé sous le plafond (3 m) + 2 tubes, de la couleur de la scène (couleur-da).
+             Ce qui « allume » un néon, c’est la lumière placée juste sous ses tubes. -->
+
+        <!-- Gauche, 1er : ÉTEINT -->
+        <a-entity id="neon-gauche-1" position="-1.6 0 -3">
           <a-box position="0 2.98 0" width="0.3" height="0.04" depth="1.5" couleur-da></a-box>
-          <!-- Tube 1 (gauche) : ALLUMÉ, mais il clignote comme un néon défectueux (neon-defaut, voir src/main.js) -->
           <a-cylinder position="-0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
-          <a-light type="point" color="#F2FAFF" intensity="20" distance="8" decay="2" position="-0.07 2.85 0" neon-defaut="intensite: 20"></a-light>
-          <!-- Tube 2 (droite) : ÉTEINT (pas de lumière) -->
+          <a-cylinder position="0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+        </a-entity>
+
+        <!-- Gauche, 2e : ALLUMÉ (lumière fixe) -->
+        <a-entity id="neon-gauche-2" position="-1.6 0 -7">
+          <a-box position="0 2.98 0" width="0.3" height="0.04" depth="1.5" couleur-da></a-box>
+          <a-cylinder position="-0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+          <a-cylinder position="0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+          <!-- + son : bourdonnement électrique, entendu surtout quand on passe dessous -->
+          <a-light type="point" color="#F2FAFF" intensity="20" distance="8" decay="2" position="0 2.85 0"
+                   class="son-boucle" sound="src: #son-neon; loop: true; volume: 0.07; refDistance: 1; rolloffFactor: 1.5"></a-light>
+        </a-entity>
+
+        <!-- Droite, 1er : ALLUMÉ, mais il clignote comme un néon défectueux (neon-defaut, voir src/main.js) -->
+        <a-entity id="neon-droite-1" position="1.6 0 -3">
+          <a-box position="0 2.98 0" width="0.3" height="0.04" depth="1.5" couleur-da></a-box>
+          <a-cylinder position="-0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+          <a-cylinder position="0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
+          <!-- + son : bourdonnement qui se coupe avec la lumière, et un « tic » à chaque coupure -->
+          <a-light type="point" color="#F2FAFF" intensity="20" distance="8" decay="2" position="0 2.85 0"
+                   class="son-boucle"
+                   sound="src: #son-neon; loop: true; volume: 0.07; refDistance: 1; rolloffFactor: 1.5"
+                   sound__tic="src: #son-tic; volume: 0.8; refDistance: 1; rolloffFactor: 1.5; poolSize: 4"
+                   neon-defaut="intensite: 20; clic: sound__tic"></a-light>
+        </a-entity>
+
+        <!-- Droite, 2e : ÉTEINT -->
+        <a-entity id="neon-droite-2" position="1.6 0 -7">
+          <a-box position="0 2.98 0" width="0.3" height="0.04" depth="1.5" couleur-da></a-box>
+          <a-cylinder position="-0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
           <a-cylinder position="0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>
         </a-entity>
 
@@ -187,7 +226,13 @@
         </a-entity>
         <!-- Court-circuit : une lumière qui flashe devant la face avant du boîtier.
              Plus le visiteur s’approche, plus ça grésille (composant court-circuit, voir src/main.js) -->
-        <a-entity position="3.0 1.45 -8.2" court-circuit="loin: 8; pres: 1.2"></a-entity>
+        <!-- + son : grésillement en boucle (son 3D : il monte tout seul quand on s’approche)
+             et un claquement à chaque flash -->
+        <a-entity position="3.0 1.45 -8.2"
+                  class="son-boucle"
+                  sound="src: #son-gresillement; loop: true; volume: 2; refDistance: 0.8; rolloffFactor: 2"
+                  sound__clac="src: #son-clac; volume: 1.5; refDistance: 0.8; rolloffFactor: 2; poolSize: 8"
+                  court-circuit="loin: 8; pres: 1.2; son: sound__clac"></a-entity>
       </a-entity>
     </a-scene>
   </body>

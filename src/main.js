@@ -54,13 +54,18 @@ AFRAME.registerComponent("couleur-da", {
 // parfois une coupure plus longue, puis il se rallume.
 // - intensite : intensité quand le néon est allumé (la même que sur la lumière)
 // - calmeMin / calmeMax : durée (en ms) des moments où il reste allumé normalement
+// - clic : nom du composant son à jouer à chaque coupure (ex. « sound__tic »), vide = aucun
+// Son : si la lumière a aussi un composant « sound » (le bourdonnement), son volume suit
+// la lumière : il se coupe quand le néon se coupe.
 AFRAME.registerComponent("neon-defaut", {
   schema: {
     intensite: { type: "number", default: 20 },
     calmeMin: { type: "number", default: 1500 },
     calmeMax: { type: "number", default: 5000 },
+    clic: { type: "string", default: "" },
   },
   init() {
+    this.niveau = 1; // niveau actuel de la lumière (1 = allumé à fond)
     this.etapes = []; // file des changements à venir : { duree, niveau }
     this.prochain = 0; // moment (ms) du prochain changement
   },
@@ -86,6 +91,13 @@ AFRAME.registerComponent("neon-defaut", {
     const etape = this.etapes.shift();
     this.el.setAttribute("light", "intensity", this.data.intensite * etape.niveau);
     this.prochain = temps + etape.duree;
+    // Son : un « tic » quand le néon passe d’allumé à coupé
+    const clic = this.el.components[this.data.clic];
+    if (clic && this.niveau >= 0.5 && etape.niveau < 0.2) clic.playSound();
+    this.niveau = etape.niveau;
+    // Son : le bourdonnement suit la lumière
+    const bourdon = this.el.components.sound;
+    if (bourdon) bourdon.pool.children.forEach((s) => s.setVolume(bourdon.data.volume * etape.niveau));
   },
   remove() {
     this.el.setAttribute("light", "intensity", this.data.intensite);
@@ -94,7 +106,8 @@ AFRAME.registerComponent("neon-defaut", {
 
 // court-circuit : la lumière d’un tableau électrique qui fait des courts-circuits.
 // Plus le visiteur s’approche, plus ça grésille : les flashs sont plus fréquents
-// et plus forts, et un petit tremblement de lumière continu apparaît. (Pas de son pour le moment.)
+// et plus forts, et un petit tremblement de lumière continu apparaît.
+// - son : nom du composant son à jouer à chaque flash (ex. « sound__clac »), vide = aucun
 // À mettre sur une <a-entity> placée devant le boîtier : elle crée elle-même la lumière.
 // - loin / pres : distances (m) entre lesquelles le grésillement monte de « rare » à « maximum »
 AFRAME.registerComponent("court-circuit", {
@@ -102,6 +115,7 @@ AFRAME.registerComponent("court-circuit", {
     loin: { type: "number", default: 8 },
     pres: { type: "number", default: 1.2 },
     couleur: { type: "color", default: "#CFE4FF" },
+    son: { type: "string", default: "" },
   },
   init() {
     this.lumiere = new THREE.PointLight(this.data.couleur, 0, 4, 2);
@@ -119,7 +133,12 @@ AFRAME.registerComponent("court-circuit", {
     const p = THREE.MathUtils.clamp((this.data.loin - distance) / (this.data.loin - this.data.pres), 0, 1);
     // 2. Nouveau flash ? De ~1 toutes les 6 s (loin) à ~7 par seconde (tout près)
     const flashsParSeconde = 0.15 + 7 * p * p;
-    if (Math.random() < flashsParSeconde * dt) this.flash = Math.max(this.flash, 1 + 7 * p);
+    if (Math.random() < flashsParSeconde * dt) {
+      this.flash = Math.max(this.flash, 1 + 7 * p);
+      // Son : un claquement, un peu plus aigu ou plus grave à chaque fois pour ne pas sonner répétitif
+      const clac = this.el.components[this.data.son];
+      if (clac) clac.playSound((s) => s.setPlaybackRate(0.75 + Math.random() * 0.5));
+    }
     // 3. Le flash retombe vite + petit grésillement continu quand on est proche
     this.flash *= Math.exp(-dt * 25);
     const gresille = Math.random() < 0.35 ? Math.random() * 1.5 * p : 0;
@@ -129,3 +148,13 @@ AFRAME.registerComponent("court-circuit", {
     this.el.removeObject3D("light");
   },
 });
+
+// Démarrage du son : les navigateurs bloquent le son tant que l’utilisateur n’a rien fait.
+// Dès sa première action (clic, touche du clavier pour avancer, toucher sur écran),
+// on débloque l’audio et on lance tous les sons en boucle (les entités qui ont la classe « son-boucle »).
+function lancerLesSons() {
+  THREE.AudioContext.getContext().resume();
+  document.querySelectorAll(".son-boucle").forEach((el) => el.components.sound?.playSound());
+  ["click", "keydown", "touchstart"].forEach((evt) => window.removeEventListener(evt, lancerLesSons));
+}
+["click", "keydown", "touchstart"].forEach((evt) => window.addEventListener(evt, lancerLesSons));
