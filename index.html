@@ -40,7 +40,7 @@
       <a-entity sound="src: #son-fond; autoplay: true; loop: true; positional: false; volume: 0.5"></a-entity>
 
     
-      <a-entity id="joueur" camera look-controls wasd-controls position="0 1.6 -1.5"></a-entity>
+      <a-entity id="joueur" camera look-controls wasd-controls position="0 1.6 -6"></a-entity>
 
       <a-light type="ambient" color="#BBB" intensity="3.14"></a-light>
       <a-light type="directional" color="#FFF" intensity="1.884" position="-0.5 1 1"></a-light>
@@ -56,7 +56,7 @@
 
    
       <a-entity id="salle" position="0 0.01 -1">
-        <!-- Sol de la salle -->
+       
         <a-plane
           position="0 0 -5"
           rotation="-90 0 0"
@@ -76,12 +76,10 @@
         <a-box position="-1.85 1.5 0.05" width="2.5" height="3" depth="0.1" couleur-da></a-box>
         <a-box position="1.85 1.5 0.05" width="2.5" height="3" depth="0.1" couleur-da></a-box>
         <a-box position="0 2.5 0.05" width="1.2" height="1" depth="0.1" couleur-da></a-box>
-        <!-- Plafond : sa face du dessous est à 3 m -->
+       
         <a-box position="0 3.05 -5" width="6.2" height="0.1" depth="10.2" couleur-da></a-box>
 
-   
-
-      
+  
         <a-entity id="neon-gauche-1" position="-1.4 0 -3">
           <a-box position="0 2.98 0" width="0.3" height="0.04" depth="1.5" couleur-da></a-box>
           <a-cylinder position="-0.07 2.94 0" rotation="90 0 0" radius="0.015" height="1.4" couleur-da></a-cylinder>

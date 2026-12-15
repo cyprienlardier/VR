@@ -1,4 +1,8 @@
 // src/main.js
+
+// ─── Imports ────────────────────────────────────────────────────────────────
+// Charge A-Frame et le style de la page, puis récupère Three.js qu'A-Frame embarque pour l'utiliser directement.
+
 import AFRAME from "aframe";
 import "./style.css";
 
