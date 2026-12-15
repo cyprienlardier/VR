@@ -175,6 +175,7 @@ AFRAME.registerComponent("court-circuit", {
     pres: { type: "number", default: 1.2 }, // distance (m) où il est maximum
     couleur: { type: "color", default: "#CFE4FF" },
     son: { type: "string", default: "" }, // composant son joué à chaque flash (ex. « sound__clac »)
+    explosion: { type: "string", default: "" }, // composant son du claquement final (ex. « sound__boum »)
   },
 
   init() {
@@ -188,12 +189,12 @@ AFRAME.registerComponent("court-circuit", {
     this.el.sceneEl.addEventListener("mutation", this.dernierClaquement);
   },
 
-  // Grand éclat final qui illumine toute la salle avec un claquement plus grave, puis arrêt du grésillement.
+  // Grand éclat final qui illumine toute la salle avec un claquement sec, puis silence (plus de grésillement).
   dernierClaquement() {
     this.mort = true;
     this.flash = 150;
     this.lumiere.distance = 20; // l'éclat porte jusqu'au fond de la salle
-    this.el.components[this.data.son]?.playSound((s) => s.setPlaybackRate(0.5));
+    this.el.components[this.data.explosion]?.playSound();
     this.el.components.sound?.stopSound();
   },
 
@@ -367,6 +368,34 @@ AFRAME.registerComponent("flotte", {
 
   remove() {
     this.el.sceneEl.removeEventListener("mutation", this.lancer);
+  },
+});
+
+// ─── Recentrage VR ──────────────────────────────────────────────────────────
+// En VR, le casque place la caméra selon la position réelle du joueur dans sa pièce
+// (pas forcément au centre de la zone de jeu). Au passage en VR, on décale le rig
+// pour que la tête du joueur tombe exactement sur le point d'apparition.
+
+AFRAME.registerComponent("recentrer-vr", {
+  init: function () {
+    this.spawn = this.el.object3D.position.clone();
+    this.attente = 0;
+    this.el.sceneEl.addEventListener("enter-vr", () => {
+      if (this.el.sceneEl.is("vr-mode") || this.el.sceneEl.is("ar-mode")) this.attente = 10;
+    });
+    this.el.sceneEl.addEventListener("exit-vr", () => {
+      this.attente = 0;
+      this.el.object3D.position.copy(this.spawn);
+    });
+  },
+  tick: function () {
+    if (this.attente <= 0) return;
+    // On attend quelques images que le casque ait donné sa vraie position
+    if (--this.attente > 0) return;
+    const camera = this.el.querySelector("[camera]");
+    if (!camera) return;
+    const p = camera.object3D.position;
+    this.el.object3D.position.set(this.spawn.x - p.x, this.spawn.y, this.spawn.z - p.z);
   },
 });
 

@@ -34,6 +34,7 @@
         <audio id="son-tic" src="sounds/tic.wav" preload="auto"></audio>
         <audio id="son-gresillement" src="sounds/gresillement.wav" preload="auto"></audio>
         <audio id="son-clac" src="sounds/clac.wav" preload="auto"></audio>
+        <audio id="son-boum" src="sounds/boum.wav" preload="auto"></audio>
       </a-assets>
 
     
@@ -41,7 +42,7 @@
 
     
       <!-- Rig = point d'apparition. En VR, le casque pilote la caméra relativement à ce rig -->
-      <a-entity id="rig" position="0 0 -6">
+      <a-entity id="rig" position="0 0 -6" recentrer-vr>
         <a-entity id="joueur" camera look-controls wasd-controls position="0 1.6 0"></a-entity>
       </a-entity>
 
@@ -235,7 +236,8 @@
         <a-entity position="0 1.45 -9.51"
                   sound="src: #son-gresillement; autoplay: true; loop: true; volume: 2; refDistance: 0.8; rolloffFactor: 2"
                   sound__clac="src: #son-clac; volume: 1.5; refDistance: 0.8; rolloffFactor: 2; poolSize: 8"
-                  court-circuit="loin: 9; pres: 1.2; son: sound__clac"></a-entity>
+                  sound__boum="src: #son-boum; volume: 3; refDistance: 2; rolloffFactor: 1"
+                  court-circuit="loin: 9; pres: 1.2; son: sound__clac; explosion: sound__boum"></a-entity>
       </a-entity>
     </a-scene>
   </body>
