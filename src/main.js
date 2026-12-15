@@ -35,7 +35,7 @@ function materiauDA(couleur) {
 
 AFRAME.registerComponent("couleur-da", {
   schema: {
-    couleur: { type: "color", default: "#78939F" }, // même teinte que le fond et le brouillard (#BCC8CB)
+    couleur: { type: "color", default: "#78939F" },
   },
 
   init() {
@@ -147,17 +147,8 @@ AFRAME.registerComponent("neon-defaut", {
 // Éteint une <a-light> d'appareil électrique (ex. écran du tapis) quand le courant saute à la mutation.
 
 AFRAME.registerComponent("coupure-courant", {
-  schema: {
-    delaiMax: { type: "number", default: 0 }, // retard max (ms) avant l'extinction (0 = en même temps que l'éclat)
-  },
-
   init() {
-    this.couper = () => {
-      setTimeout(
-        () => this.el.setAttribute("light", "intensity", 0),
-        hasard(0, this.data.delaiMax)
-      );
-    };
+    this.couper = () => this.el.setAttribute("light", "intensity", 0);
     this.el.sceneEl.addEventListener("mutation", this.couper);
   },
 
@@ -371,31 +362,41 @@ AFRAME.registerComponent("flotte", {
   },
 });
 
-// ─── Recentrage VR ──────────────────────────────────────────────────────────
-// En VR, le casque place la caméra selon la position réelle du joueur dans sa pièce
-// (pas forcément au centre de la zone de jeu). Au passage en VR, on décale le rig
-// pour que la tête du joueur tombe exactement sur le point d'apparition.
+// ─── recentrer-vr ───────────────────────────────────────────────────────────
+// Placé sur le rig : au passage en VR, décale le rig pour que la tête du joueur (placée par le casque selon sa position réelle dans la pièce) tombe sur le point d'apparition.
 
 AFRAME.registerComponent("recentrer-vr", {
-  init: function () {
-    this.spawn = this.el.object3D.position.clone();
-    this.attente = 0;
-    this.el.sceneEl.addEventListener("enter-vr", () => {
-      if (this.el.sceneEl.is("vr-mode") || this.el.sceneEl.is("ar-mode")) this.attente = 10;
-    });
-    this.el.sceneEl.addEventListener("exit-vr", () => {
+  init() {
+    this.apparition = this.el.object3D.position.clone();
+    this.attente = 0; // nombre d'images à attendre avant de recentrer
+    this.entrer = () => {
+      const scene = this.el.sceneEl;
+      if (scene.is("vr-mode") || scene.is("ar-mode")) this.attente = 10;
+    };
+    this.sortir = () => {
       this.attente = 0;
-      this.el.object3D.position.copy(this.spawn);
-    });
+      this.el.object3D.position.copy(this.apparition);
+    };
+    this.el.sceneEl.addEventListener("enter-vr", this.entrer);
+    this.el.sceneEl.addEventListener("exit-vr", this.sortir);
   },
-  tick: function () {
-    if (this.attente <= 0) return;
-    // On attend quelques images que le casque ait donné sa vraie position
-    if (--this.attente > 0) return;
+
+  tick() {
+    // On attend quelques images que le casque ait donné sa vraie position.
+    if (this.attente <= 0 || --this.attente > 0) return;
     const camera = this.el.querySelector("[camera]");
     if (!camera) return;
     const p = camera.object3D.position;
-    this.el.object3D.position.set(this.spawn.x - p.x, this.spawn.y, this.spawn.z - p.z);
+    this.el.object3D.position.set(
+      this.apparition.x - p.x,
+      this.apparition.y,
+      this.apparition.z - p.z
+    );
+  },
+
+  remove() {
+    this.el.sceneEl.removeEventListener("enter-vr", this.entrer);
+    this.el.sceneEl.removeEventListener("exit-vr", this.sortir);
   },
 });
 
